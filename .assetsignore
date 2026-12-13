@@ -1,0 +1,8 @@
+# Arquivos que NÃO devem ficar públicos no site
+.git
+.github
+supabase
+README.md
+wrangler.jsonc
+.assetsignore
+node_modules
