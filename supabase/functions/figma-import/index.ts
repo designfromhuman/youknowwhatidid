@@ -34,7 +34,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-    const userClient = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    const apikey = req.headers.get("apikey") || Deno.env.get("SUPABASE_ANON_KEY") || "";
+    const userClient = createClient(SUPABASE_URL, apikey, {
       global: { headers: { Authorization: req.headers.get("Authorization") || "" } },
     });
     const { data: isOwner, error: oe } = await userClient.rpc("is_owner");
@@ -69,8 +70,7 @@ Deno.serve(async (req) => {
       }
     }
 
-    // Baixa cada PNG e guarda no Storage
-    const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    // Baixa cada PNG e guarda no Storage (com o login do dono, que tem permissão de upload)
     const results = [];
     for (let n = 0; n < list.length; n++) {
       const x = list[n];
@@ -80,7 +80,7 @@ Deno.serve(async (req) => {
       const im = await fetch(src);
       if (!im.ok) { results.push({ url: x.url, ok: false, error: "Download from Figma failed" }); continue; }
       const path = crypto.randomUUID() + ".png";
-      const up = await admin.storage.from("screens").upload(path, await im.arrayBuffer(), { contentType: "image/png" });
+      const up = await userClient.storage.from("screens").upload(path, await im.arrayBuffer(), { contentType: "image/png" });
       if (up.error) { results.push({ url: x.url, ok: false, error: up.error.message }); continue; }
       results.push({ url: x.url, ok: true, path });
     }
