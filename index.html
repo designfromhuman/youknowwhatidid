@@ -233,6 +233,9 @@ button.fig{background:var(--card);cursor:pointer}
 .ghost{border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-height:44px;background:var(--card)}
 .sp{flex:1}
 .danger{color:var(--red);border-color:var(--red)}
+.shrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.shrow input{width:20px;height:20px;margin:0}
+.shrow small{display:block;color:var(--mute);font-size:12px}
 .toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:11}
 </style>
 <div class="ov hide" id="view" role="dialog" aria-modal="true" aria-label="Work details">
@@ -312,6 +315,16 @@ button.fig{background:var(--card);cursor:pointer}
     <p>What's your name? It shows next to your comments and reviews.</p>
     <input id="nmIn" required placeholder="Your name" autocomplete="name" aria-label="Your name">
     <button class="pri">Continue</button>
+  </form>
+</div>
+<div class="ov hide" id="share" role="dialog" aria-modal="true" aria-labelledby="shT">
+  <form class="dlg" id="shareForm">
+    <h2 id="shT">Share for review</h2>
+    <p style="color:var(--mute);margin:0" id="shWhat"></p>
+    <label style="display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);font-size:15px;margin-top:14px"><input type="checkbox" id="shAll" style="width:20px;height:20px;margin:0" checked>Everyone on the team</label>
+    <div id="shList" class="tlist"></div>
+    <label>Message (optional)<textarea id="shMsg" rows="3" placeholder="e.g. Can you check the new hero before Friday?"></textarea></label>
+    <div class="acts"><button class="pri" type="submit" id="shSend">Send email</button><button class="ghost" type="button" id="shCancel">Cancel</button></div>
   </form>
 </div>
 <div class="ov hide" id="team" role="dialog" aria-modal="true" aria-labelledby="tT">
@@ -443,7 +456,7 @@ function side(){
     <div class="revbox"><div class="rh"><b>Review</b>${me?`<label class="stwrap" style="--r:${myR?REV[myR][1]:'var(--todo)'}"><i class="sdot"></i><select id="rvSel" aria-label="Your review"><option value=""${myR?'':' selected'}>Awaiting review</option>${Object.entries(REV).map(([k,[l]])=>`<option value="${k}"${myR===k?' selected':''}>${l}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></label>`:(R[0]?revBadge(R[0],1):'<span class="rev big" style="--r:var(--todo)">Awaiting review</span>')}</div>
       ${R.length?`<div class="rwho">${R.map(r=>`<div>${avatar(r.u)}<span><b>${esc(nm(r.u))}</b> · ${esc(REV[r.s][0].toLowerCase())} · ${esc(dt(r.at))}</span></div>`).join('')}</div>`:''}
     </div>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="like ${mv===1?'on up':''}" data-vote="1" aria-pressed="${mv===1}">${sv(UP,mv===1?'currentColor':'none')}${U.length}</button><button class="like ${mv===-1?'on dn':''}" data-vote="-1" aria-pressed="${mv===-1}" aria-label="Dislike">${sv(DOWN,mv===-1?'currentColor':'none')}${D.length}</button>${editor?`<button class="ghost" id="featBtn" aria-pressed="${!!i.featured}" style="display:inline-flex;align-items:center;gap:6px;${i.featured?'background:#ffcf3f;color:#1b2152;border-color:#ffcf3f':''}">${sv(STAR,i.featured?'currentColor':'none')}${i.featured?'Featured':'Feature'}</button><button class="ghost" id="vEdit">Edit</button>`:''}</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px"><button class="like ${mv===1?'on up':''}" data-vote="1" aria-pressed="${mv===1}">${sv(UP,mv===1?'currentColor':'none')}${U.length}</button><button class="like ${mv===-1?'on dn':''}" data-vote="-1" aria-pressed="${mv===-1}" aria-label="Dislike">${sv(DOWN,mv===-1?'currentColor':'none')}${D.length}</button>${editor?`<button class="ghost" id="featBtn" aria-pressed="${!!i.featured}" style="display:inline-flex;align-items:center;gap:6px;${i.featured?'background:#ffcf3f;color:#1b2152;border-color:#ffcf3f':''}">${sv(STAR,i.featured?'currentColor':'none')}${i.featured?'Featured':'Feature'}</button><button class="ghost" id="vEdit">Edit</button><button class="ghost" id="shareBtn" style="display:inline-flex;align-items:center;gap:6px">${sv('<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/>')}Share for review</button>`:''}</div>
     ${U.length||D.length?`<div class="who">${U.length?`Liked by ${esc(U.map(nm).join(', '))}`:''}${U.length&&D.length?' · ':''}${D.length?`Disliked by ${esc(D.map(nm).join(', '))}`:''}</div>`:''}
     <h3 class="ch">Comments ${C.length?`<span style="color:var(--mute);font-weight:500">${C.length}</span>`:''}</h3>
     ${C.map(c=>{const pd=pins.includes(c.id);return `<div class="cm ${pd?'pin':''}">${avatar(c.by)}<div><b>${esc(nm(c.by))}</b>${c.owner?'<span class="tag">DESIGNER</span>':''}<time>${esc(ago(c.at))}</time>
@@ -452,6 +465,32 @@ function side(){
     ${me?`<form class="cf" id="cForm"><textarea id="cText" placeholder="Write a comment…" aria-label="Comment"></textarea><button class="pri">Comment</button></form>`:''}`;
   if($('cText'))$('cText').value=draft;
 }
+function openShare(){
+  const i=items.find(x=>x.id===cur);if(!i)return;
+  const team=membersList.filter(m=>m.role!=='owner');
+  $('shWhat').textContent=i.title;
+  $('shAll').checked=true;$('shMsg').value='';
+  $('shList').innerHTML=team.length?team.map(m=>{const p=Object.values(names).find(x=>(x.email||'').toLowerCase()===m.email.toLowerCase());
+    return `<label class="shrow"><input type="checkbox" class="shOne" value="${esc(m.email)}" checked disabled><span><b>${esc(p?.name||m.email)}</b><small>${esc(m.email)}${p?'':' · not signed in yet'}</small></span></label>`}).join(''):'<p style="color:var(--mute)">No team members yet. Invite someone in Team &amp; invites first.</p>';
+  $('shSend').disabled=!team.length;
+  $('view').classList.add('hide');$('share').classList.remove('hide');
+}
+$('shAll').addEventListener('change',()=>{for(const c of document.querySelectorAll('.shOne')){c.disabled=$('shAll').checked;if($('shAll').checked)c.checked=true}});
+$('shCancel').onclick=()=>{$('share').classList.add('hide');if(cur)$('view').classList.remove('hide')};
+$('share').addEventListener('click',e=>{if(e.target.id==='share')$('shCancel').click()});
+$('shareForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const all=$('shAll').checked,emails=[...document.querySelectorAll('.shOne:checked')].map(c=>c.value);
+  if(!all&&!emails.length){toast('Choose at least one person');return}
+  $('shSend').disabled=true;$('shSend').textContent='Sending…';
+  try{
+    const {data,error}=await sb.functions.invoke('share-review',{body:{itemId:cur,all,emails,message:$('shMsg').value.trim().slice(0,1000)}});
+    if(error){let m=error.message;try{const b=await error.context.json();m=b.error||m}catch(_){}throw new Error(m)}
+    if(data?.error)throw new Error(data.error);
+    toast(`Sent to ${data.sent.length} ${data.sent.length>1?'people':'person'}`);$('shCancel').click();
+  }catch(err){toast('Not sent: '+(err.message||'error'))}
+  $('shSend').disabled=false;$('shSend').textContent='Send email';
+});
 let vIdx=0;
 function toggleFull(force){
   const v=$('view'),on=force===undefined?!v.classList.contains('full'):force;
@@ -505,6 +544,7 @@ document.addEventListener('click',async e=>{
     if(same)delete m[id];else m[id]={s,at:Date.now()};side();render();
     w(()=>same?sb.from('reviews').delete().match({user_id:me,item_id:id}):sb.from('reviews').upsert({user_id:me,item_id:id,status:s,at:new Date().toISOString()}),same?'Review removed':REV[s][0]);return}
   if(t.closest('#featBtn')){const i=items.find(x=>x.id===cur);if(i)w(()=>sb.from('items').update({featured:!i.featured}).eq('id',i.id),i.featured?'Removed from featured':'Featured');return}
+  if(t.closest('#shareBtn')){openShare();return}
   if(t.closest('#vEdit')){open(items.find(x=>x.id===cur));return}
   const pin=t.closest('[data-pin]');if(pin){const i=items.find(x=>x.id===cur);const ps=i.pins||[];const id=pin.dataset.pin;w(()=>sb.from('items').update({pins:ps.includes(id)?ps.filter(x=>x!==id):[...ps,id]}).eq('id',i.id),ps.includes(id)?'Unpinned':'Pinned');return}
   const dc=t.closest('[data-dc]');if(dc){const by=dc.dataset.by;if(dc.dataset.sure!=='1'){dc.dataset.sure='1';dc.textContent='Click again to delete';return}w(()=>sb.from('comments').delete().eq('id',dc.dataset.dc),'Deleted');return}
@@ -550,7 +590,7 @@ function open(i){
   $('del').classList.toggle('hide',!i);$('dropT').textContent='Paste a screenshot (⌘/Ctrl+V), drop it here, or click to choose files';thumbs();
   $('view').classList.add('hide');$('ed').classList.remove('hide');$('ed').scrollTop=0;$('fTitle').focus();
 }
-const closeAll=()=>{if($('view').classList.contains('full'))toggleFull(false);$('ed').classList.add('hide');$('view').classList.add('hide')};
+const closeAll=()=>{if($('view').classList.contains('full'))toggleFull(false);$('share').classList.add('hide');$('ed').classList.add('hide');$('view').classList.add('hide')};
 async function up(files){
   if(!owner){toast('Only the owner can upload');return}
   for(const f of files){if(!f.type.startsWith('image/'))continue;$('dropT').textContent='Uploading…';
@@ -595,6 +635,7 @@ $('fStatus').innerHTML=Object.entries(S).map(([k,l])=>`<option value="${k}">${l}
 
 // ---------- Supabase ----------
 const CFG=window.YKWID_CONFIG||{};
+if(location.hash.startsWith('#w-'))try{sessionStorage.setItem('ykwid-open',decodeURIComponent(location.hash.slice(3)))}catch(_){}
 const fail=m=>{$('main').innerHTML=`<div class="blk none">${esc(m)}</div>`};
 let rt=null;const soon=()=>{clearTimeout(rt);rt=setTimeout(()=>loadAll().catch(()=>{}),300)};
 async function signAll(){
@@ -614,7 +655,10 @@ async function loadAll(){
   reviews={};for(const r of re.data||[])(reviews[r.user_id]??={})[r.item_id]={s:r.status,at:Date.parse(r.at)};
   views={};for(const r of vi.data||[])(views[r.user_id]??={})[r.item_id]=Date.parse(r.at);
   comments={};for(const c of co.data||[])(comments[c.user_id]??=[]).push({id:c.id,itemId:c.item_id,text:c.text,at:Date.parse(c.created_at),owner:ownerIds.has(c.user_id)});
-  await signAll();loaded=true;render();renderMe();
+  await signAll();const first=!loaded;loaded=true;render();renderMe();
+  if(first){let h='';try{h=sessionStorage.getItem('ykwid-open')||''}catch(_){}
+    if(h&&items.some(i=>i.id===h)){view(h)}try{sessionStorage.removeItem('ykwid-open')}catch(_){}
+    if(location.hash.startsWith('#w-'))try{history.replaceState(null,'',location.pathname)}catch(_){}}
   if(!$('team').classList.contains('hide'))team();
 }
 const gate=(id)=>{for(const g of ['login','noaccess','nameask'])$(g).classList.toggle('hide',g!==id)};
