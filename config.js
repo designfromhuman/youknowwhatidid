@@ -1,8 +1,6 @@
-// Preencha com os dados do seu projeto no Supabase:
-// Supabase > Project Settings > API
-//   supabaseUrl     = "Project URL"
-//   supabaseAnonKey = "anon public" key  (essa chave pode ficar pública; quem protege os dados são as regras do banco)
+// Dados públicos do projeto Supabase "You Know What I Did".
+// A chave "publishable" pode ficar pública: quem protege os dados são as regras do banco (RLS).
 window.YKWID_CONFIG = {
-  supabaseUrl: "https://XXXX.supabase.co",
-  supabaseAnonKey: "COLE_AQUI_A_ANON_KEY"
+  supabaseUrl: "https://jlzfpjrkmzqhdirkbtrh.supabase.co",
+  supabaseAnonKey: "sb_publishable_qzK6F_drlJA4Fki7wpsKlA_qsoiMsWO"
 };
