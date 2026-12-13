@@ -208,6 +208,10 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:700}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .drop{border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;margin-top:6px;color:var(--mute);cursor:pointer;background:var(--card)}
 .drop.on{border-color:var(--ind);color:var(--ind)}
+.fgbox{margin-top:12px;border:1px dashed var(--line);border-radius:14px;padding:12px;background:var(--card)}
+.fgbox label{margin-top:0}
+.fgrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+#fgMsg{font-size:13px;color:var(--mute)}
 .thumbs{display:grid;gap:10px;margin-top:10px}
 .srow{display:grid;grid-template-columns:120px minmax(0,1fr) 36px;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;align-items:start}
 .srow>img{width:120px;aspect-ratio:16/10;object-fit:cover;object-position:top;border-radius:8px;border:1px solid var(--line)}
@@ -241,6 +245,11 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:700}
     <input type="file" id="file" accept="image/*" multiple class="hide">
     <div class="drop" id="drop" role="button" tabindex="0"><span id="dropT">Paste a screenshot (⌘/Ctrl+V), drop it here, or click to choose files</span></div>
     <div class="thumbs" id="thumbs"></div>
+    <div class="fgbox">
+      <label for="fgLinks">Import from Figma — paste frame links, one per line</label>
+      <textarea id="fgLinks" rows="3" placeholder="https://www.figma.com/design/…?node-id=12-34"></textarea>
+      <div class="fgrow"><button type="button" class="ghost" id="fgBtn">Import screens</button><span id="fgMsg" role="status"></span></div>
+    </div>
     <label style="display:flex;align-items:center;gap:10px;min-height:44px;color:var(--ink);font-size:15px"><input type="checkbox" id="fFeat" style="width:20px;height:20px;margin:0">Feature this project at the top</label>
     <label>Short description<textarea id="fNote" rows="2"></textarea></label>
     <div class="row2">
@@ -496,12 +505,30 @@ function thumbs(){$('thumbs').innerHTML=pend.map((a,k)=>{const m=meta[a]||{};ret
   <textarea data-m="desc" data-a="${esc(a)}" rows="2" placeholder="Short description (optional)" aria-label="Screen description">${esc(m.desc)}</textarea>
   <input data-m="figma" data-a="${esc(a)}" type="url" placeholder="Figma link to this frame (optional)" value="${esc(m.figma)}" aria-label="Figma link"></div>
   <div class="so"><button type="button" data-mv="${k}" data-d="-1" aria-label="Move up" ${k?'':'disabled'}>↑</button><button type="button" data-mv="${k}" data-d="1" aria-label="Move down" ${k<pend.length-1?'':'disabled'}>↓</button><button type="button" data-rm="${k}" aria-label="Remove screen">×</button></div></div>`}).join('')}
+$('fgBtn').onclick=async()=>{
+  const links=$('fgLinks').value.split(/\s+/).map(x=>x.trim()).filter(Boolean);
+  if(!links.length){toast('Paste at least one Figma frame link');return}
+  $('fgBtn').disabled=true;$('fgMsg').textContent=`Importing ${links.length} screen${links.length>1?'s':''} from Figma…`;
+  try{
+    const {data,error}=await sb.functions.invoke('figma-import',{body:{urls:links}});
+    if(error){let m=error.message;try{const b=await error.context.json();m=b.error||m}catch(_){}throw new Error(m)}
+    if(data?.error)throw new Error(data.error);
+    const res=data?.results||[],good=res.filter(r=>r.ok),bad=res.filter(r=>!r.ok);
+    for(const r of good){pend.push(r.path);meta[r.path]={name:'',desc:'',figma:r.url}}
+    if(good.length){const sg=await sb.storage.from('screens').createSignedUrls(good.map(r=>r.path),43200);for(const d of sg.data||[])if(d.signedUrl)urls[d.path]=d.signedUrl}
+    thumbs();
+    $('fgLinks').value=bad.map(r=>r.url).join('\n');
+    $('fgMsg').textContent=`${good.length} imported`+(bad.length?` · ${bad.length} failed: ${bad[0].error}`:'');
+  }catch(e){$('fgMsg').textContent='Import failed: '+(e.message||'error')}
+  $('fgBtn').disabled=false;
+};
 $('thumbs').addEventListener('input',e=>{const f=e.target.closest('[data-m]');if(f){const a=f.dataset.a;meta[a]={...(meta[a]||{}),[f.dataset.m]:f.value}}});
 let ed=null;
 function open(i){
   ed=i||null;pend=[...(i?.images||[])];meta=JSON.parse(JSON.stringify(i?.screens||{}));
   $('dT').textContent=i?'Edit work':'Add work';
   $('fTitle').value=i?.title||'';$('fFront').value=i?.front||(front!=='All'?front:'');$('fStatus').value=i?.status||'doing';
+  $('fgLinks').value='';$('fgMsg').textContent='';
   $('fFeat').checked=!!i?.featured;$('fPub').value=ymd(i?pub(i):Date.now());
   $('fNote').value=i?.note||'';$('fFigma').value=i?.figma||'';$('fNotion').value=i?.notion||'';
   $('del').classList.toggle('hide',!i);$('dropT').textContent='Paste a screenshot (⌘/Ctrl+V), drop it here, or click to choose files';thumbs();
