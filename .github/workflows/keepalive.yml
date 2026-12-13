@@ -1,6 +1,5 @@
 # Mantém o Supabase (plano gratuito) ativo: faz uma consulta simples a cada 2 dias.
-# Precisa de dois "secrets" no GitHub: SUPABASE_URL e SUPABASE_ANON_KEY
-# (Settings > Secrets and variables > Actions > New repository secret)
+# A URL e a chave "publishable" são públicas (as mesmas do config.js), então ficam aqui direto.
 name: Keep Supabase awake
 
 on:
@@ -14,10 +13,9 @@ jobs:
     steps:
       - name: Ping database
         env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          SUPABASE_URL: https://jlzfpjrkmzqhdirkbtrh.supabase.co
+          SUPABASE_KEY: sb_publishable_qzK6F_drlJA4Fki7wpsKlA_qsoiMsWO
         run: |
           curl -fsS -X POST "$SUPABASE_URL/rest/v1/rpc/ping" \
-            -H "apikey: $SUPABASE_ANON_KEY" \
-            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H "apikey: $SUPABASE_KEY" \
             -H "Content-Type: application/json" -d '{}'

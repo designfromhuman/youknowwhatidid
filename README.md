@@ -28,9 +28,7 @@ Site estático (HTML + JS, sem build) na **Cloudflare Pages**, com banco, login 
 ## 2. GitHub
 
 1. Os arquivos já estão no repositório `designfromhuman/youknowwhatidid`. Para editar o `config.js`, abra-o no site do GitHub, clique no lápis, cole os valores e **Commit changes**.
-2. **Settings → Secrets and variables → Actions → New repository secret**, crie:
-   - `SUPABASE_URL` = Project URL
-   - `SUPABASE_ANON_KEY` = anon public key
+2. O `keepalive.yml` já tem a URL e a chave pública do Supabase (se trocar de projeto, atualize-as lá e no `config.js`).
 3. Aba **Actions → Keep Supabase awake → Run workflow** para testar (deve ficar verde).
 
 ## 3. Cloudflare Pages (hospedagem)
