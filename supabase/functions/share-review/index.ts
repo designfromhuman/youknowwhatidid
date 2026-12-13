@@ -1,6 +1,7 @@
 // Edge Function "share-review": o dono envia um projeto por e-mail para membros do time revisarem.
 // Secret necessário: RESEND_API_KEY (Resend > API keys, permissão "Sending access").
-// Opcional: SITE_URL (padrão https://youknowwhatidid.com) e MAIL_FROM.
+// Opcional: SITE_URL (padrão https://youknowwhatidid.com) e MAIL_FROM_ADDRESS (padrão hello@youknowwhatidid.com).
+// O remetente aparece como "<Seu nome> via You Know What I Did".
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const cors = {
@@ -26,7 +27,7 @@ Deno.serve(async (req) => {
     const key = Deno.env.get("RESEND_API_KEY");
     if (!key) return json({ error: "RESEND_API_KEY secret is missing in Supabase" }, 500);
     const site = (Deno.env.get("SITE_URL") || "https://youknowwhatidid.com").replace(/\/$/, "");
-    const from = Deno.env.get("MAIL_FROM") || "You Know What I Did <hello@youknowwhatidid.com>";
+    const fromAddr = Deno.env.get("MAIL_FROM_ADDRESS") || "hello@youknowwhatidid.com";
 
     const { itemId, emails, all, message } = await req.json().catch(() => ({}));
     const { data: item, error: ie } = await sb.from("items").select("*").eq("id", itemId).maybeSingle();
@@ -41,6 +42,7 @@ Deno.serve(async (req) => {
     const { data: me } = await sb.auth.getUser();
     const { data: prof } = me?.user ? await sb.from("profiles").select("name").eq("id", me.user.id).maybeSingle() : { data: null };
     const who = prof?.name || "The designer";
+    const from = `${who.replace(/[<>"\r\n]/g, "")} via You Know What I Did <${fromAddr}>`;
 
     let img = "";
     const first = (item.images || [])[0];
@@ -51,7 +53,7 @@ Deno.serve(async (req) => {
     const link = `${site}/#w-${encodeURIComponent(item.id)}`;
     const n = (item.images || []).length;
     const html = `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;padding:28px;color:#1b2152">
-  <p style="color:#7c82a3;font-size:13px;margin:0 0 6px">${esc(who)} shared a design for your review</p>
+  <p style="color:#7c82a3;font-size:14px;margin:0 0 6px"><b style="color:#1b2152">${esc(who)}</b> is asking you to review</p>
   <h2 style="margin:0 0 6px;font-size:24px">${esc(item.title)}</h2>
   <p style="color:#7c82a3;margin:0 0 16px">${esc(item.front)}${n ? ` · ${n} screen${n > 1 ? "s" : ""}` : ""}</p>
   ${message ? `<p style="background:#f3f4fb;border-radius:12px;padding:14px;margin:0 0 18px;white-space:pre-wrap">${esc(message)}</p>` : ""}
@@ -59,7 +61,7 @@ Deno.serve(async (req) => {
   <p style="margin:24px 0"><a href="${link}" style="background:#5b6af0;color:#fff;padding:13px 24px;border-radius:12px;text-decoration:none;font-weight:bold">Review now</a></p>
   <p style="color:#9ba0c4;font-size:12px">You can approve, request changes, like and comment on the site.</p>
 </div>`;
-    const subject = `Review: ${item.title}`;
+    const subject = `${who} is asking you to review: ${item.title}`;
     const r = await fetch("https://api.resend.com/emails/batch", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },

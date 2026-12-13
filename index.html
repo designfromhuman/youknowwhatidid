@@ -707,7 +707,7 @@ function team(){
     return `<li><span><b>${esc(p?.name||m.email)}</b><small>${esc(m.email)} · ${m.role==='owner'?'owner':p?'joined':'invited, not signed in yet'}</small></span>${m.role==='owner'?'':`<span style="display:flex;gap:12px">${p?'':`<button class="lnk" data-resend="${esc(m.email)}">Resend email</button>`}<button class="lnk" data-rmm="${esc(m.email)}">Remove</button></span>`}</li>`}).join('');
 }
 async function sendInvite(email){
-  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});
+  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true,data:{invited_by:nm(me)}}});
   if(error){toast('Email not sent: '+error.message);return false}
   toast('Invite email sent to '+email);return true;
 }
