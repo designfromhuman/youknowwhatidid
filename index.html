@@ -311,7 +311,7 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:700}
     <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="tT">Team &amp; invites</h2><button class="ghost" id="teamX">Close</button></div>
     <p style="color:var(--mute);margin:0">Only people on this list can open the site.</p>
     <form class="invf" id="invForm"><input type="email" id="invEmail" placeholder="Invite by email" aria-label="Email to invite"><button class="pri">Invite</button></form>
-    <div class="hide" id="invBox"><label style="font-size:13px;color:var(--mute);display:block;margin-top:12px">Send this message to them:</label><textarea id="invText" readonly></textarea><button class="ghost" id="copyInv" type="button" style="margin-top:6px">Copy message</button></div>
+    <div class="hide" id="invBox"><label style="font-size:13px;color:var(--mute);display:block;margin-top:12px">Optional — a message you can also send them:</label><textarea id="invText" readonly></textarea><button class="ghost" id="copyInv" type="button" style="margin-top:6px">Copy message</button></div>
     <ul class="tlist" id="tList"></ul>
   </div>
 </div>
@@ -631,6 +631,7 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('#outBtn,#naOut')){await sb.auth.signOut();location.reload()}
   if(e.target.closest('#teamBtn')){team();$('team').classList.remove('hide')}
   if(e.target.closest('#teamX')||e.target.id==='team')$('team').classList.add('hide');
+  const rs=e.target.closest('[data-resend]');if(rs){rs.disabled=true;await sendInvite(rs.dataset.resend);rs.disabled=false;return}
   const rm=e.target.closest('[data-rmm]');if(rm){if(rm.dataset.sure!=='1'){rm.dataset.sure='1';rm.textContent='Click again to remove';return}
     w(()=>sb.from('members').delete().eq('email',rm.dataset.rmm),'Removed')}
   if(e.target.closest('#copyInv')){try{await navigator.clipboard.writeText($('invText').value);toast('Invite copied')}catch(_){$('invText').select();toast('Select and copy the text')}}
@@ -640,13 +641,19 @@ document.addEventListener('click',async e=>{
 function team(){
   $('tList').innerHTML=membersList.slice().sort((a,b)=>(a.role==='owner'?-1:1)||a.email.localeCompare(b.email)).map(m=>{
     const p=Object.values(names).find(x=>(x.email||'').toLowerCase()===m.email.toLowerCase());
-    return `<li><span><b>${esc(p?.name||m.email)}</b><small>${esc(m.email)} · ${m.role==='owner'?'owner':p?'joined':'invited, not signed in yet'}</small></span>${m.role==='owner'?'':`<button class="lnk" data-rmm="${esc(m.email)}">Remove</button>`}</li>`}).join('');
+    return `<li><span><b>${esc(p?.name||m.email)}</b><small>${esc(m.email)} · ${m.role==='owner'?'owner':p?'joined':'invited, not signed in yet'}</small></span>${m.role==='owner'?'':`<span style="display:flex;gap:12px">${p?'':`<button class="lnk" data-resend="${esc(m.email)}">Resend email</button>`}<button class="lnk" data-rmm="${esc(m.email)}">Remove</button></span>`}</li>`}).join('');
+}
+async function sendInvite(email){
+  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});
+  if(error){toast('Email not sent: '+error.message);return false}
+  toast('Invite email sent to '+email);return true;
 }
 $('invForm').addEventListener('submit',async e=>{
   e.preventDefault();const email=$('invEmail').value.trim().toLowerCase();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast('Enter a valid email');return}
-  if(await w(()=>sb.from('members').upsert({email,role:'member'}),'Invited')){
+  if(await w(()=>sb.from('members').upsert({email,role:'member'}))){
     $('invEmail').value='';
-    $('invText').value=`Hi! I'm sharing my HAR design work with you here: ${location.origin}\n\nSign in with this email (${email}) — you'll get a sign-in link, no password needed. You can like, comment and approve each project.`;
+    const sent=await sendInvite(email);
+    $('invText').value=`Hi! I'm sharing my HAR design work with you here: ${location.origin}\n\n${sent?'I just sent you an email with a sign-in link.':'Open the link and sign in with this email ('+email+') — you\'ll get a sign-in link, no password needed.'} You can like, comment and approve each project.`;
     $('invBox').classList.remove('hide');
   }
 });
