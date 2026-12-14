@@ -63,7 +63,10 @@ Deno.serve(async (req) => {
       ? await admin.from("profiles").select("name").eq("email", ownerEmail).maybeSingle()
       : { data: null };
     const ownerName = clean(ownerProf?.name || "");
-    const ownerLabel = ownerName && ownerEmail ? `${ownerName} (${ownerEmail})` : ownerName || ownerEmail || "You Know What I Did";
+    // Se o nome do perfil já tiver o e-mail (ex.: "Rian Dutra (eu@…)"), não repete.
+    const ownerLabel = ownerName && ownerEmail && !ownerName.toLowerCase().includes(ownerEmail)
+      ? `${ownerName} (${ownerEmail})`
+      : ownerName || ownerEmail || "You Know What I Did";
     const isOwnerSelf = member.role === "owner";
 
     // Cria a conta se ainda não existir e gera o link de login.

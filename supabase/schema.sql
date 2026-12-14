@@ -204,3 +204,14 @@ do $$ begin
   alter publication supabase_realtime add table public.settings;
 exception when duplicate_object then null;
 end $$;
+
+-- ---------- Troca de e-mail com código (função change-email) ----------
+-- Rodar uma vez no SQL Editor. Só a função (service role) mexe nesta tabela; sem políticas = ninguém mais acessa.
+create table if not exists public.email_changes (
+  user_id    uuid primary key references auth.users(id) on delete cascade,
+  new_email  text not null,
+  code_hash  text not null,
+  expires_at timestamptz not null,
+  tries      int not null default 0
+);
+alter table public.email_changes enable row level security;
