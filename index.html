@@ -58,6 +58,16 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:700}
 .period button{border:0;background:none;border-radius:10px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:600;color:var(--mute)}
 .period button[aria-pressed=true]{background:var(--ind);color:#fff}
 .add{border:0;border-radius:14px;min-height:48px;padding:0 18px;background:var(--red);color:#fff;font-weight:600;box-shadow:0 10px 20px -8px var(--red)}
+.ordb{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:14px;min-height:48px;padding:0 18px;background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
+.ordb svg{width:18px;height:18px}
+.ordb[aria-pressed=true]{background:var(--ind);color:#fff;box-shadow:0 10px 20px -8px var(--ind)}
+.ordhint{display:flex;align-items:center;gap:10px;background:light-dark(#e8eafd,#262b5a);color:var(--ink);border-radius:14px;padding:12px 16px;margin-bottom:22px;font-size:14px;font-weight:500}
+.ordhint svg{width:18px;height:18px;color:var(--ind);flex:none}
+.reordering #main .card{cursor:grab;outline:2px dashed light-dark(#c9cdf0,#3a4080);outline-offset:3px}
+.reordering #main .card:hover{transform:none;outline-color:var(--ind)}
+.reordering #main .card img{pointer-events:none;-webkit-user-drag:none}
+.reordering #main .card .nav{display:none}
+.card.dragging{opacity:.35;cursor:grabbing}
 .blk{margin-top:34px}
 .blk h2{font-size:20px;font-weight:600;display:flex;align-items:center;gap:10px;margin-bottom:16px}
 .blk h2 i{width:10px;height:10px;border-radius:50%;background:var(--c)}
@@ -97,6 +107,13 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:700}
 .stwrap svg{width:14px;height:14px;position:absolute;right:12px;pointer-events:none}
 .stwrap:focus-within{outline:3px solid var(--ind2);outline-offset:2px}
 .revbox{margin-top:14px;border:1px solid var(--line);border-radius:16px;padding:14px}
+.figbtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:14px;background:var(--ind);color:#fff;border-radius:999px;padding:6px 18px 6px 6px;min-height:52px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;text-decoration:none;box-shadow:0 8px 18px -10px var(--ind);transition:background .15s,transform .15s}
+.figbtn:hover{background:var(--ind2);transform:translateY(-1px)}
+.figbtn:focus-visible{outline:3px solid var(--ind2);outline-offset:2px}
+.figbtn .flogo{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;flex:none}
+.figbtn .flogo svg{width:16px;height:24px}
+.figbtn .farr{width:18px;height:18px;margin-left:auto;flex:none}
+.notelink{margin-top:10px}
 .rh{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .rwho{display:grid;gap:4px;margin-top:10px;font-size:13px;color:var(--mute)}
 .rwho div{display:flex;align-items:center;gap:8px}
@@ -146,6 +163,7 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:700}
     <div><h1>Design work</h1><div class="range" id="range"></div></div>
     <div class="ctr">
       <div class="period" id="period" role="group" aria-label="Period"></div>
+      <button class="ordb hide" id="ordBtn" aria-pressed="false"></button>
       <button class="add hide" id="addBtn">+ Add work</button>
     </div>
   </div>
@@ -364,6 +382,8 @@ const STAR='<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.
 const ICF={all:'<path d="M12 3a9 9 0 1 0 9 9h-9z"/>',screen:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',key:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',doc:'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',grid:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>'};
 const ficon=f=>{const s=String(f).toLowerCase();return s.includes('agent')?ICF.user:s.includes('claim')||s.includes('home')?ICF.home:s.includes('sign')||s.includes('auth')?ICF.key:s.includes('primary')||s.includes('search')?ICF.list:s.includes('doc')?ICF.doc:s.includes('design')?ICF.grid:ICF.screen};
 
+let reorder=false,dragEl=null,dragFrom=null;
+const byOrder=(a,b)=>((a.pos??-Infinity)-(b.pos??-Infinity))||((b.updated||0)-(a.updated||0));
 let sb=null,me=null,owner=false,editor=false,urls={},ownerIds=new Set(),membersList=[];
 let loaded=false,items=[],likes={},comments={},views={},reviews={},names={},front='All',cur=null,pend=[];
 let per='14';try{per=localStorage.getItem('har-per')||'14'}catch(e){}
@@ -407,7 +427,7 @@ function shot(i){const im=i.images||[];
 function card(i){
   const U=voters(i.id,1),D=voters(i.id,-1),mv=me?vote(me,i.id):0,C=allComments(i.id),pins=i.pins||[],p=C.filter(c=>pins.includes(c.id)).sort((a,b)=>b.at-a.at)[0];
   const last=C.slice().sort((a,b)=>b.at-a.at)[0],rv=reviewsOf(i.id)[0];
-  return `<article class="card" tabindex="0" data-v="${esc(i.id)}" aria-label="${esc(i.title)}" style="--c:${sc(i.status)};position:relative">${i.featured?`<span class="fbadge">${sv(STAR,'currentColor')}FEATURED</span>`:''}${rv?`<span class="revpos">${revBadge(rv)}</span>`:''}${shot(i)}<span class="body">
+  return `<article class="card" ${reorder?'draggable="true"':''} tabindex="0" data-v="${esc(i.id)}" aria-label="${esc(i.title)}" style="--c:${sc(i.status)};position:relative">${i.featured?`<span class="fbadge">${sv(STAR,'currentColor')}FEATURED</span>`:''}${rv?`<span class="revpos">${revBadge(rv)}</span>`:''}${shot(i)}<span class="body">
     <span class="pill">${esc(S[i.status]||i.status)}</span><span class="front">${esc(i.front)}</span>
     <h3>${esc(i.title)}</h3>
     ${p&&p!==last?`<span class="pin1">${sv(PIN)}<span><b>${esc(nm(p.by))}:</b> ${esc(p.text.length>110?p.text.slice(0,110)+'…':p.text)}</span></span>`:''}
@@ -425,10 +445,11 @@ function render(){
   $('frontList').innerHTML=fronts.map(f=>`<option value="${esc(f)}">`).join('');
   const lastC=id=>Math.max(0,...allComments(id).map(c=>c.at));
   const inF=i=>front==='All'||i.front===front;
-  const feat=items.filter(i=>i.featured&&inF(i)).sort((a,b)=>(b.updated||0)-(a.updated||0));
-  const on=items.filter(i=>!i.featured&&inF(i)&&((i.updated||0)>=t0||lastC(i.id)>=t0)).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  const feat=items.filter(i=>i.featured&&inF(i)).sort(byOrder);
+  const on=items.filter(i=>!i.featured&&inF(i)&&((i.updated||0)>=t0||lastC(i.id)>=t0)).sort(byOrder);
   $('range').textContent=(per==='all'?'All time':`${PL[per]} · ${fmt(t0)} – ${fmt(Date.now())}`)+(front!=='All'?' · '+front:'');
-  let h=feat.length?`<section class="feat"><h2>${sv(STAR,'currentColor')}Featured</h2><div class="grid">${feat.map(card).join('')}</div></section>`:'';
+  $('ordBtn').innerHTML=reorder?sv('<path d="M4 12l5 5L20 6"/>')+'Done':sv('<path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/>')+'Reorder';$('ordBtn').setAttribute('aria-pressed',reorder);
+  let h=(reorder?`<div class="ordhint">${sv('<path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/>')}Drag the cards to change their order inside each group. Click Done when you finish.</div>`:'')+(feat.length?`<section class="feat"><h2>${sv(STAR,'currentColor')}Featured</h2><div class="grid">${feat.map(card).join('')}</div></section>`:'');
   for(const k of ORDER){const L=on.filter(i=>i.status===k);if(!L.length)continue;
     h+=`<section class="blk" style="--c:${sc(k)}"><h2><i></i>${S[k]} <em>${L.length}</em></h2><div class="grid">${L.map(card).join('')}</div></section>`}
   if(!loaded)return;
@@ -451,7 +472,7 @@ function side(){
     ${i.note?`<p style="white-space:pre-wrap;color:var(--mute)">${esc(i.note)}</p>`:''}
     <p style="font-size:14px;color:var(--mute)">${owner?`Published <b style="color:var(--ink)">${esc(fmt(pub(i)))}</b> · updated`:'Updated'} ${esc(ago(i.updated))}</p>
     ${owner?(()=>{const V=viewers(i.id);return V.length?`<div class="vlist">${V.map(v=>`<div>${avatar(v.u)}<span><b>${esc(nm(v.u))}</b> <span style="color:var(--mute)">viewed ${esc(dt(v.at))}${v.at<(i.updated||0)?' (before last update)':''}</span></span></div>`).join('')}</div>`:`<div class="seenrow" style="margin-top:4px">${seenTag(i)}</div>`})():''}
-    ${f||n?`<p>${f?`<a href="${esc(f)}" target="_blank" rel="noopener">Open in Figma</a>`:''}${n?`<a href="${esc(n)}" target="_blank" rel="noopener">Open in Notion</a>`:''}</p>`:''}
+    ${f?`<a class="figbtn" href="${esc(f)}" target="_blank" rel="noopener"><span class="flogo"><svg viewBox="0 0 38 57" aria-hidden="true"><path fill="#FF3737" d="M19 0H9.5a9.5 9.5 0 0 0 0 19H19z"/><path fill="#FF7237" d="M19 0h9.5a9.5 9.5 0 0 1 0 19H19z"/><path fill="#874FFF" d="M19 19H9.5a9.5 9.5 0 0 0 0 19H19z"/><circle fill="#00B6FF" cx="28.5" cy="28.5" r="9.5"/><path fill="#24CB71" d="M19 38H9.5a9.5 9.5 0 1 0 9.5 9.5z"/></svg></span>View prototype in Figma<svg class="farr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></a>`:''}${n?`<p class="notelink"><a href="${esc(n)}" target="_blank" rel="noopener">Open in Notion</a></p>`:''}
     ${editor?`<div class="revbox"><div class="rh"><b>Status</b><label class="stwrap" style="--r:${sc(i.status)}"><i class="sdot"></i><select id="stSel" aria-label="Status">${ORDER.map(k=>`<option value="${k}"${i.status===k?' selected':''}>${S[k]}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></label></div></div>`:''}
     <div class="revbox"><div class="rh"><b>Review</b>${me?`<label class="stwrap" style="--r:${myR?REV[myR][1]:'var(--todo)'}"><i class="sdot"></i><select id="rvSel" aria-label="Your review"><option value=""${myR?'':' selected'}>Awaiting review</option>${Object.entries(REV).map(([k,[l]])=>`<option value="${k}"${myR===k?' selected':''}>${l}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></label>`:(R[0]?revBadge(R[0],1):'<span class="rev big" style="--r:var(--todo)">Awaiting review</span>')}</div>
       ${R.length?`<div class="rwho">${R.map(r=>`<div>${avatar(r.u)}<span><b>${esc(nm(r.u))}</b> · ${esc(REV[r.s][0].toLowerCase())} · ${esc(dt(r.at))}</span></div>`).join('')}</div>`:''}
@@ -533,6 +554,7 @@ document.addEventListener('submit',async e=>{
 });
 document.addEventListener('click',async e=>{
   const t=e.target;
+  if(reorder&&t.closest('#main .card')){e.preventDefault();return}
   if(t.closest('#fullBtn')){toggleFull();return}
   const sn=t.closest('[data-s]');if(sn){vIdx+=+sn.dataset.s;slide();return}
   const si=t.closest('[data-si]');if(si){vIdx=+si.dataset.si;slide();return}
@@ -615,13 +637,27 @@ $('form').addEventListener('submit',async e=>{
   const row={id,title:d.title,front:d.front,status:d.status,featured:d.featured,published:new Date(d.published).toISOString(),note:d.note,figma:d.figma,notion:d.notion,images:d.images,screens:d.screens,updated:new Date().toISOString()};
   if(await w(()=>sb.from('items').upsert(row),'Saved'))closeAll();
 });
+// reordenar cards (só o dono): botão "Reorder" liga o modo; arrasta dentro de cada grupo
+$('ordBtn').onclick=()=>{reorder=!reorder;document.body.classList.toggle('reordering',reorder);render()};
+document.addEventListener('dragstart',e=>{const c=e.target.closest?.('#main .card[data-v]');if(!reorder||!c)return;
+  dragEl=c;dragFrom=[...c.parentElement.children].map(x=>x.dataset.v);c.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',c.dataset.v)}catch(_){}});
+document.addEventListener('dragover',e=>{if(!dragEl)return;const g=e.target.closest?.('.grid');if(!g||g!==dragEl.parentElement)return;e.preventDefault();
+  const over=e.target.closest('.card[data-v]');if(!over||over===dragEl)return;const k=[...g.children];
+  g.insertBefore(dragEl,k.indexOf(dragEl)<k.indexOf(over)?over.nextSibling:over)});
+document.addEventListener('drop',e=>{if(dragEl)e.preventDefault()});
+document.addEventListener('dragend',async()=>{if(!dragEl)return;const g=dragEl.parentElement;dragEl.classList.remove('dragging');dragEl=null;
+  const ids=[...g.children].map(x=>x.dataset.v);if(ids.join()===dragFrom.join())return;
+  const ch=ids.map((id,k)=>[id,k]).filter(([id,k])=>items.find(i=>i.id===id)?.pos!==k);
+  for(const [id,k] of ch){const it=items.find(i=>i.id===id);if(it)it.pos=k}
+  const res=await Promise.all(ch.map(([id,k])=>sb.from('items').update({pos:k}).eq('id',id)));
+  const er=res.find(r=>r.error);if(er){toast('Order not saved: '+er.error.message);soon()}else toast('Order saved')});
 $('cancel').onclick=closeAll;$('vx').onclick=closeAll;$('addBtn').onclick=()=>open();
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('view').classList.contains('full')){toggleFull(false);return}
   if((e.key==='f'||e.key==='F')&&!$('view').classList.contains('hide')&&!/^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName)){toggleFull();return}
   if(e.key==='Escape')closeAll();
   if(!$('view').classList.contains('hide')&&!/^(TEXTAREA|INPUT)$/.test(e.target.tagName)&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){const n=(items.find(x=>x.id===cur)?.images||[]).length;const k=vIdx+(e.key==='ArrowRight'?1:-1);if(k>=0&&k<n){e.preventDefault();vIdx=k;slide()}return}
-  const c=e.target.closest?.('.card[data-v]');if(!c||e.target!==c)return;
+  const c=e.target.closest?.('.card[data-v]');if(!c||e.target!==c||reorder)return;
   if(e.key==='Enter'||e.key===' '){e.preventDefault();view(c.dataset.v)}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){const tr=c.querySelector('.track');if(tr){e.preventDefault();tr.scrollBy({left:(e.key==='ArrowRight'?1:-1)*tr.clientWidth,behavior:'smooth'})}}});
 document.addEventListener('scroll',e=>{const tr=e.target;if(!tr.classList?.contains('track'))return;
@@ -668,7 +704,7 @@ async function start(session){
   me=session.user.id;
   const [m,o]=await Promise.all([sb.rpc('is_member'),sb.rpc('is_owner')]);
   if(!m.data){$('naEmail').textContent=session.user.email||'';gate('noaccess');return}
-  owner=!!o.data;editor=owner;$('addBtn').classList.toggle('hide',!owner);
+  owner=!!o.data;editor=owner;$('addBtn').classList.toggle('hide',!owner);$('ordBtn').classList.toggle('hide',!owner);
   const pr=await sb.from('profiles').select('name').eq('id',me).maybeSingle();
   if(!pr.data?.name){gate('nameask');$('nmIn').focus();return}
   gate(null);

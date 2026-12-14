@@ -178,3 +178,7 @@ on conflict (id) do nothing;
 -- ---------- Função usada pelo "mantém ativo" do GitHub ----------
 create or replace function public.ping() returns text language sql stable as $$ select 'ok' $$;
 grant execute on function public.ping() to anon;
+
+-- ---------- Ordem manual dos cards (botão "Reorder" do dono) ----------
+-- Rodar uma vez no SQL Editor. Cards sem ordem definida aparecem primeiro, do mais recente ao mais antigo.
+alter table public.items add column if not exists pos double precision;
