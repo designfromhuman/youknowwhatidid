@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--out:light-dark(#5b6af0,#1a1d3d);--bg:light-dark(#f3f4fb,#14172e);--card:light-dark(#fff,#20244a);--ink:light-dark(#1b2152,#eceefe);--mute:light-dark(#7c82a3,#9ba0c4);--line:light-dark(#e6e8f3,#2c3160);--ind:#5b6af0;--ind2:#7b87f7;--red:#f2435a;--todo:#8f95b8;--doing:#5b6af0;--review:#e0892b;--blocked:#f2435a;--done:#1fa67a;--sh:0 18px 40px -22px rgb(60 70 160/.35)}
+:root{color-scheme:light dark;--out:light-dark(#5b6af0,#1a1d3d);--bg:light-dark(#f3f4fb,#14172e);--card:light-dark(#fff,#20244a);--ink:light-dark(#1b2152,#eceefe);--mute:light-dark(#7c82a3,#9ba0c4);--line:light-dark(#e6e8f3,#2c3160);--ind:#5b6af0;--ind2:#7b87f7;--red:#f2435a;--todo:#8f95b8;--doing:#5b6af0;--review:#e0892b;--reviewed:#1f9bd1;--blocked:#f2435a;--done:#1fa67a;--sh:0 18px 40px -22px rgb(60 70 160/.35)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--out);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
@@ -361,8 +361,8 @@ button.fig{background:var(--card);cursor:pointer}
 
 <script>
 {
-const S={doing:'In progress',review:'Ready for review',done:'Done',blocked:'Blocked',todo:'Up next'};
-const ORDER=['doing','review','done','blocked','todo'];
+const S={doing:'In progress',review:'Ready for review',reviewed:'Reviewed',done:'Done',blocked:'Blocked',todo:'Up next'};
+const ORDER=['doing','review','reviewed','done','blocked','todo'];
 const P=[['7','Week',7],['14','2 weeks',14],['30','Month',30],['all','All',36500]];
 const PL={'7':'This week','14':'Last 2 weeks','30':'Last 30 days','all':'All time'};
 const FC=['#5b6af0','#8a7cf5','#e0892b','#1fa67a','#d9577a','#3d8bd9','#7a5cd6','#c9a227'];

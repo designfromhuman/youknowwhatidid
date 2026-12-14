@@ -54,7 +54,7 @@ create table if not exists public.items (
   id         text primary key default gen_random_uuid()::text,
   title      text not null,
   front      text not null,
-  status     text not null default 'doing' check (status in ('doing','review','done','blocked','todo')),
+  status     text not null default 'doing' check (status in ('doing','review','reviewed','done','blocked','todo')),
   note       text default '',
   figma      text default '',
   notion     text default '',
@@ -182,3 +182,8 @@ grant execute on function public.ping() to anon;
 -- ---------- Ordem manual dos cards (botão "Reorder" do dono) ----------
 -- Rodar uma vez no SQL Editor. Cards sem ordem definida aparecem primeiro, do mais recente ao mais antigo.
 alter table public.items add column if not exists pos double precision;
+
+-- ---------- Status "Reviewed" ----------
+-- Rodar uma vez no SQL Editor (libera o novo status nos trabalhos já existentes).
+alter table public.items drop constraint if exists items_status_check;
+alter table public.items add constraint items_status_check check (status in ('doing','review','reviewed','done','blocked','todo'));
