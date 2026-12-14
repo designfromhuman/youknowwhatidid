@@ -187,3 +187,20 @@ alter table public.items add column if not exists pos double precision;
 -- Rodar uma vez no SQL Editor (libera o novo status nos trabalhos já existentes).
 alter table public.items drop constraint if exists items_status_check;
 alter table public.items add constraint items_status_check check (status in ('doing','review','reviewed','done','blocked','todo'));
+
+-- ---------- Configurações do painel (ex.: ordem das frentes no menu lateral) ----------
+-- Rodar uma vez no SQL Editor. Todos do time leem; só o dono altera.
+create table if not exists public.settings (
+  key        text primary key,
+  value      jsonb not null default 'null',
+  updated_at timestamptz not null default now()
+);
+alter table public.settings enable row level security;
+drop policy if exists "settings read" on public.settings;
+create policy "settings read" on public.settings for select using (public.is_member());
+drop policy if exists "settings write" on public.settings;
+create policy "settings write" on public.settings for all using (public.is_owner()) with check (public.is_owner());
+do $$ begin
+  alter publication supabase_realtime add table public.settings;
+exception when duplicate_object then null;
+end $$;

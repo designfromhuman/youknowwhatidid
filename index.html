@@ -73,6 +73,9 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:700}
 .reordering #main .card:hover{transform:none;outline-color:var(--ind)}
 .reordering #main .card img{pointer-events:none;-webkit-user-drag:none}
 .reordering #main .card .nav{display:none}
+.reordering #fronts button[draggable=true]{cursor:grab;outline:2px dashed light-dark(#c9cdf0,#3a4080);outline-offset:-2px}
+.reordering #fronts button[draggable=true]:hover{outline-color:var(--ind)}
+#fronts button.dragging{opacity:.35;cursor:grabbing}
 .card.dragging{opacity:.35;cursor:grabbing}
 .blk{margin-top:34px}
 .blk h2{font-size:20px;font-weight:600;display:flex;align-items:center;gap:10px;margin-bottom:16px}
@@ -401,7 +404,7 @@ const STAR='<path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8 6.6 19.7l1.1-6.
 const ICF={all:'<path d="M12 3a9 9 0 1 0 9 9h-9z"/>',screen:'<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',home:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',key:'<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',doc:'<path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/>',grid:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>'};
 const ficon=f=>{const s=String(f).toLowerCase();return s.includes('agent')?ICF.user:s.includes('claim')||s.includes('home')?ICF.home:s.includes('sign')||s.includes('auth')?ICF.key:s.includes('primary')||s.includes('search')?ICF.list:s.includes('doc')?ICF.doc:s.includes('design')?ICF.grid:ICF.screen};
 
-let reorder=false,dragEl=null,dragFrom=null;
+let reorder=false,dragEl=null,dragFrom=null,frontOrder=[];
 const byOrder=(a,b)=>((a.pos??-Infinity)-(b.pos??-Infinity))||((b.updated||0)-(a.updated||0));
 let sb=null,me=null,owner=false,editor=false,urls={},ownerIds=new Set(),membersList=[];
 let loaded=false,items=[],likes={},comments={},views={},reviews={},names={},front='All',cur=null,pend=[];
@@ -459,9 +462,10 @@ function card(i){
 function render(){
   const days=(P.find(p=>p[0]===per)||P[1])[2],t0=Date.now()-days*864e5;
   $('period').innerHTML=P.map(p=>`<button data-p="${p[0]}" aria-pressed="${p[0]===per}">${p[1]}</button>`).join('');
-  const fronts=[...new Set(items.map(i=>i.front).filter(Boolean))].sort();
+  const fo=f=>{const k=frontOrder.indexOf(f);return k<0?1e9:k};
+  const fronts=[...new Set(items.map(i=>i.front).filter(Boolean))].sort((a,b)=>fo(a)-fo(b)||a.localeCompare(b));
   if(front!=='All'&&!fronts.includes(front))front='All';
-  $('fronts').innerHTML=['All',...fronts].map(f=>`<button data-f="${esc(f)}" aria-pressed="${f===front}">${sv(f==='All'?ICF.all:ficon(f))}<span>${f==='All'?'All work':esc(f)}</span></button>`).join('');
+  $('fronts').innerHTML=['All',...fronts].map(f=>`<button data-f="${esc(f)}"${reorder&&f!=='All'?' draggable="true"':''} aria-pressed="${f===front}">${sv(f==='All'?ICF.all:ficon(f))}<span>${f==='All'?'All work':esc(f)}</span></button>`).join('');
   $('frontList').innerHTML=fronts.map(f=>`<option value="${esc(f)}">`).join('');
   const lastC=id=>Math.max(0,...allComments(id).map(c=>c.at));
   if(stf!=='all'&&!S[stf])stf='all';
@@ -472,7 +476,7 @@ function render(){
   const on=items.filter(i=>!i.featured&&inF(i)&&((i.updated||0)>=t0||lastC(i.id)>=t0)).sort(byOrder);
   $('range').textContent=(per==='all'?'All time':`${PL[per]} · ${fmt(t0)} – ${fmt(Date.now())}`)+(front!=='All'?' · '+front:'')+(stf!=='all'?' · '+S[stf]:'');
   $('ordBtn').innerHTML=reorder?sv('<path d="M4 12l5 5L20 6"/>')+'Done':sv('<path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/>')+'Reorder';$('ordBtn').setAttribute('aria-pressed',reorder);
-  let h=(reorder?`<div class="ordhint">${sv('<path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/>')}Drag the cards to change their order inside each group. Click Done when you finish.</div>`:'')+(feat.length?`<section class="feat"><h2>${sv(STAR,'currentColor')}Featured</h2><div class="grid">${feat.map(card).join('')}</div></section>`:'');
+  let h=(reorder?`<div class="ordhint">${sv('<path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/>')}Drag the cards to change their order inside each group, and drag the items in the side menu to reorder it. Click Done when you finish.</div>`:'')+(feat.length?`<section class="feat"><h2>${sv(STAR,'currentColor')}Featured</h2><div class="grid">${feat.map(card).join('')}</div></section>`:'');
   for(const k of ORDER){const L=on.filter(i=>i.status===k);if(!L.length)continue;
     h+=`<section class="blk" style="--c:${sc(k)}"><h2><i></i>${S[k]} <em>${L.length}</em></h2><div class="grid">${L.map(card).join('')}</div></section>`}
   if(!loaded)return;
@@ -668,13 +672,17 @@ $('form').addEventListener('submit',async e=>{
 });
 // reordenar cards (só o dono): botão "Reorder" liga o modo; arrasta dentro de cada grupo
 $('ordBtn').onclick=()=>{reorder=!reorder;document.body.classList.toggle('reordering',reorder);render()};
-document.addEventListener('dragstart',e=>{const c=e.target.closest?.('#main .card[data-v]');if(!reorder||!c)return;
-  dragEl=c;dragFrom=[...c.parentElement.children].map(x=>x.dataset.v);c.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',c.dataset.v)}catch(_){}});
-document.addEventListener('dragover',e=>{if(!dragEl)return;const g=e.target.closest?.('.grid');if(!g||g!==dragEl.parentElement)return;e.preventDefault();
-  const over=e.target.closest('.card[data-v]');if(!over||over===dragEl)return;const k=[...g.children];
+const dragKey=x=>x.dataset.v??x.dataset.f;
+document.addEventListener('dragstart',e=>{const c=e.target.closest?.('#main .card[data-v],#fronts button[draggable=true]');if(!reorder||!c)return;
+  dragEl=c;dragFrom=[...c.parentElement.children].map(dragKey);c.classList.add('dragging');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',c.dataset.v)}catch(_){}});
+document.addEventListener('dragover',e=>{if(!dragEl)return;const g=dragEl.parentElement;if(!g.contains(e.target))return;e.preventDefault();
+  const over=e.target.closest(dragEl.dataset.v?'.card[data-v]':'#fronts button[draggable=true]');if(!over||over===dragEl||over.parentElement!==g)return;const k=[...g.children];
   g.insertBefore(dragEl,k.indexOf(dragEl)<k.indexOf(over)?over.nextSibling:over)});
 document.addEventListener('drop',e=>{if(dragEl)e.preventDefault()});
-document.addEventListener('dragend',async()=>{if(!dragEl)return;const g=dragEl.parentElement;dragEl.classList.remove('dragging');dragEl=null;
+document.addEventListener('dragend',async()=>{if(!dragEl)return;const g=dragEl.parentElement,isF=!dragEl.dataset.v;dragEl.classList.remove('dragging');dragEl=null;
+  if(isF){const L=[...g.children].map(dragKey).filter(f=>f!=='All');if(L.join()===dragFrom.filter(f=>f!=='All').join())return;frontOrder=L;
+    const {error}=await sb.from('settings').upsert({key:'front_order',value:L,updated_at:new Date().toISOString()});
+    if(error){toast('Order not saved: '+error.message);soon()}else toast('Menu order saved');return}
   const ids=[...g.children].map(x=>x.dataset.v);if(ids.join()===dragFrom.join())return;
   const ch=ids.map((id,k)=>[id,k]).filter(([id,k])=>items.find(i=>i.id===id)?.pos!==k);
   for(const [id,k] of ch){const it=items.find(i=>i.id===id);if(it)it.pos=k}
@@ -738,7 +746,8 @@ async function signAll(){
 }
 async function loadAll(){
   const q=t=>sb.from(t).select('*');
-  const [it,vo,co,vi,re,pr,mb]=await Promise.all([q('items'),q('votes'),q('comments'),q('views'),q('reviews'),q('profiles'),q('members')]);
+  const [it,vo,co,vi,re,pr,mb,st]=await Promise.all([q('items'),q('votes'),q('comments'),q('views'),q('reviews'),q('profiles'),q('members'),q('settings')]);
+  {const fo=(st.data||[]).find(r=>r.key==='front_order')?.value;frontOrder=Array.isArray(fo)?fo:[]}
   if(it.error)throw it.error;
   membersList=mb.data||[];
   const ownerEmails=new Set(membersList.filter(m=>m.role==='owner').map(m=>m.email.toLowerCase()));
