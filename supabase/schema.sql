@@ -218,3 +218,4 @@ alter table public.email_changes enable row level security;
 
 -- ---------- Histórico de atividade ----------
 -- Ver supabase/activity.sql (rodar uma vez no SQL Editor).
+-- Incluir as ações do dono: supabase/activity-owner.sql

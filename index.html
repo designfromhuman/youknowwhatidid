@@ -607,6 +607,7 @@ function slide(){
 }
 async function view(id,k){cur=id;vIdx=k||0;const i=items.find(x=>x.id===id);if(!i)return;
   if(sb&&me&&!owner){(views[me]??={})[id]=Date.now();sb.from('views').upsert({user_id:me,item_id:id,at:new Date().toISOString()}).then(()=>{})}
+  if(sb&&me&&owner)sb.rpc('log_view',{item:id}).then(()=>{},()=>{});
   slide();
   side();$('view').classList.remove('hide');$('view').scrollTop=0;$('vx').focus();
 }
@@ -795,13 +796,16 @@ $('profForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$
   finally{btn.disabled=false}
 });
 // página Activity (só o dono): histórico com filtros de pessoa, ação e período
-const ACTS={sign_in:'signed in',visit:'opened the site',view:'viewed',like:'liked',dislike:'disliked',unvote:'removed their vote on',comment:'commented on',comment_delete:'deleted a comment on',review_remove:'removed their review of'};
+const ACTS={sign_in:'signed in',visit:'opened the site',view:'viewed',like:'liked',dislike:'disliked',unvote:'removed their vote on',comment:'commented on',comment_delete:'deleted a comment on',review_remove:'removed their review of',work_add:'added',work_edit:'edited',work_delete:'deleted',feature:'featured',unfeature:'removed from featured',invite:'invited',remove_member:'removed from the team'};
 const REVA={approved:'approved',changes:'requested changes on',rejected:'rejected'};
-const AGRP={all:['All actions',null],in:['Sign-ins & visits',['sign_in','visit']],view:['Views',['view']],vote:['Likes & dislikes',['like','dislike','unvote']],comment:['Comments',['comment','comment_delete']],review:['Reviews',['review','review_remove']]};
+const AGRP={all:['All actions',null],in:['Sign-ins & visits',['sign_in','visit']],view:['Views',['view']],vote:['Likes & dislikes',['like','dislike','unvote']],comment:['Comments',['comment','comment_delete']],review:['Reviews',['review','review_remove']],work:['Work changes',['work_add','work_edit','work_delete','status','feature','unfeature']],team:['Team & invites',['invite','remove_member']]};
 let acOff=0,acRows=[];const AC_PAGE=100;
-function actText(r){const it=items.find(i=>i.id===r.item_id),t=r.item_id?(it?`<button data-v="${esc(it.id)}">${esc(it.title)}</button>`:'<span style="color:var(--mute)">a deleted work</span>'):'';
-  const verb=r.action==='review'?(REVA[r.detail?.status]||'reviewed'):(ACTS[r.action]||r.action);
-  return `<b>${esc(nm(r.user_id))}</b> ${esc(verb)}${t?' '+t:''}${r.detail?.text?`<q>${esc(r.detail.text)}</q>`:''}`}
+function actText(r){const it=items.find(i=>i.id===r.item_id),d=r.detail||{};
+  const t=r.item_id?(it?`<button data-v="${esc(it.id)}">${esc(it.title)}</button>`:`<span style="color:var(--mute)">${d.title?esc(d.title):'a deleted work'}</span>`):(d.email?`<b>${esc(d.email)}</b>`:'');
+  const who=`<b>${esc(nm(r.user_id))}${r.user_id===me?' (you)':''}</b>`;
+  if(r.action==='status')return `${who} moved ${t} to <b>${esc(S[d.status]||d.status||'')}</b>`;
+  const verb=r.action==='review'?(REVA[d.status]||'reviewed'):(ACTS[r.action]||r.action);
+  return `${who} ${esc(verb)}${t?' '+t:''}${d.text?`<q>${esc(d.text)}</q>`:''}`}
 function dayLabel(t){const d=new Date(t),n=new Date();const k=x=>x.toDateString();if(k(d)===k(n))return'Today';n.setDate(n.getDate()-1);if(k(d)===k(n))return'Yesterday';return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
 function drawActivity(){let h='',last='';
   for(const r of acRows){const t=Date.parse(r.at),dl=dayLabel(t);if(dl!==last){h+=`<div class="actday">${esc(dl)}</div>`;last=dl}
@@ -815,8 +819,8 @@ async function loadActivity(more){if(!more){acOff=0;acRows=[]}
   if(error){$('acList').innerHTML=`<div class="actnone">Could not load the activity: ${esc(error.message)}</div>`;$('acMore').classList.add('hide');return}
   acRows=acRows.concat(data||[]);acOff+=AC_PAGE;$('acMore').classList.toggle('hide',(data||[]).length<AC_PAGE);drawActivity()}
 function openActivity(uid){if(!owner)return;closeAll();
-  const ppl=Object.entries(names).filter(([u,p])=>!ownerIds.has(u)&&membersList.some(m=>m.email.toLowerCase()===(p.email||'').toLowerCase())).sort((a,b)=>a[1].name.localeCompare(b[1].name));
-  $('acUser').innerHTML='<option value="">Everyone</option>'+ppl.map(([u,p])=>`<option value="${esc(u)}">${esc(p.name)}</option>`).join('');
+  const ppl=Object.entries(names).filter(([u,p])=>membersList.some(m=>m.email.toLowerCase()===(p.email||'').toLowerCase())).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  $('acUser').innerHTML='<option value="">Everyone</option>'+ppl.map(([u,p])=>`<option value="${esc(u)}">${esc(p.name)}${u===me?' (you)':''}</option>`).join('');
   $('acAct').innerHTML=Object.entries(AGRP).map(([k,[l]])=>`<option value="${k}">${esc(l)}</option>`).join('');
   $('acUser').value=uid&&ppl.some(([u])=>u===uid)?uid:'';$('acAct').value='all';
   $('workPage').classList.add('hide');$('actPage').classList.remove('hide');scrollTo({top:0});loadActivity()}

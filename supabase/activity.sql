@@ -1,6 +1,6 @@
 -- ---------- Histórico de atividade (página "Activity" do dono) ----------
 -- Rodar uma vez no SQL Editor. Registra automaticamente o que cada pessoa do time faz
--- (o dono não entra no histórico). Só o dono lê.
+-- (o dono passa a entrar com supabase/activity-owner.sql). Só o dono lê.
 
 create table if not exists public.activity (
   id      bigint generated always as identity primary key,
