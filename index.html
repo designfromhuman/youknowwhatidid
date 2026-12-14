@@ -412,7 +412,7 @@ function card(i){
     <h3>${esc(i.title)}</h3>
     ${p&&p!==last?`<span class="pin1">${sv(PIN)}<span><b>${esc(nm(p.by))}:</b> ${esc(p.text.length>110?p.text.slice(0,110)+'…':p.text)}</span></span>`:''}
     ${last?`<span class="last ${p===last?'pin1':''}">${avatar(last.by)}<span class="txt"><b>${esc(nm(last.by))}</b> ${esc(last.text)} <em style="font-style:normal;font-size:12px">· ${esc(ago(last.at))}</em></span></span>`:''}
-    <span class="foot"><span class="${mv===1?'up':''}">${sv(UP,mv===1?'currentColor':'none')}${U.length}</span><span class="${mv===-1?'dn':''}">${sv(DOWN,mv===-1?'currentColor':'none')}${D.length}</span><span>${sv(BUB)}${C.length}</span><time title="Published ${esc(fmt(pub(i)))}">Published ${esc(fmt(pub(i)))}</time></span>
+    <span class="foot"><span class="${mv===1?'up':''}">${sv(UP,mv===1?'currentColor':'none')}${U.length}</span><span class="${mv===-1?'dn':''}">${sv(DOWN,mv===-1?'currentColor':'none')}${D.length}</span><span>${sv(BUB)}${C.length}</span>${owner?`<time title="Published ${esc(fmt(pub(i)))}">Published ${esc(fmt(pub(i)))}</time>`:''}</span>
     ${seenTag(i)?`<span class="seenrow">${seenTag(i)}</span>`:''}
   </span></article>`}
 
@@ -449,7 +449,7 @@ function side(){
   $('vSide').innerHTML=`<span class="pill" style="--c:${sc(i.status)}">${esc(S[i.status]||i.status)}</span><span class="front">${esc(i.front)}</span>
     <h2>${esc(i.title)}</h2>
     ${i.note?`<p style="white-space:pre-wrap;color:var(--mute)">${esc(i.note)}</p>`:''}
-    <p style="font-size:14px;color:var(--mute)">Published <b style="color:var(--ink)">${esc(fmt(pub(i)))}</b> · updated ${esc(ago(i.updated))}</p>
+    <p style="font-size:14px;color:var(--mute)">${owner?`Published <b style="color:var(--ink)">${esc(fmt(pub(i)))}</b> · updated`:'Updated'} ${esc(ago(i.updated))}</p>
     ${owner?(()=>{const V=viewers(i.id);return V.length?`<div class="vlist">${V.map(v=>`<div>${avatar(v.u)}<span><b>${esc(nm(v.u))}</b> <span style="color:var(--mute)">viewed ${esc(dt(v.at))}${v.at<(i.updated||0)?' (before last update)':''}</span></span></div>`).join('')}</div>`:`<div class="seenrow" style="margin-top:4px">${seenTag(i)}</div>`})():''}
     ${f||n?`<p>${f?`<a href="${esc(f)}" target="_blank" rel="noopener">Open in Figma</a>`:''}${n?`<a href="${esc(n)}" target="_blank" rel="noopener">Open in Notion</a>`:''}</p>`:''}
     ${editor?`<div class="revbox"><div class="rh"><b>Status</b><label class="stwrap" style="--r:${sc(i.status)}"><i class="sdot"></i><select id="stSel" aria-label="Status">${ORDER.map(k=>`<option value="${k}"${i.status===k?' selected':''}>${S[k]}</option>`).join('')}</select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></label></div></div>`:''}
@@ -680,9 +680,9 @@ async function start(session){
 $('loginForm').addEventListener('submit',async e=>{
   e.preventDefault();const email=$('lgEmail').value.trim().toLowerCase();if(!email)return;
   $('lgBtn').disabled=true;$('lgMsg').textContent='Sending…';
-  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname}});
+  const error=await sendLink(email,false);
   $('lgBtn').disabled=false;
-  $('lgMsg').textContent=error?('Could not send: '+error.message):`Check ${email} — we sent you a sign-in link.`;
+  $('lgMsg').textContent=error==='not_invited'?`${email} isn't on the team list. Ask the owner to invite you.`:error?('Could not send: '+error):`Check ${email} — we sent you a sign-in link.`;
 });
 $('nameForm').addEventListener('submit',async e=>{
   e.preventDefault();const n=$('nmIn').value.trim();if(!n)return;
@@ -706,9 +706,17 @@ function team(){
     const p=Object.values(names).find(x=>(x.email||'').toLowerCase()===m.email.toLowerCase());
     return `<li><span><b>${esc(p?.name||m.email)}</b><small>${esc(m.email)} · ${m.role==='owner'?'owner':p?'joined':'invited, not signed in yet'}</small></span>${m.role==='owner'?'':`<span style="display:flex;gap:12px">${p?'':`<button class="lnk" data-resend="${esc(m.email)}">Resend email</button>`}<button class="lnk" data-rmm="${esc(m.email)}">Remove</button></span>`}</li>`}).join('');
 }
+// e-mail de login/convite: sai pela função send-link (Resend), com o nome do dono no remetente e no assunto
+async function sendLink(email,invite){
+  try{
+    const {data,error}=await sb.functions.invoke('send-link',{body:{email,invite,redirectTo:location.origin+location.pathname}});
+    if(error){let m=error.message;try{const b=await error.context.json();m=b.error||m}catch(_){}return m||'error'}
+    return data?.error||null;
+  }catch(e){return e.message||'error'}
+}
 async function sendInvite(email){
-  const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true,data:{invited_by:nm(me)}}});
-  if(error){toast('Email not sent: '+error.message);return false}
+  const error=await sendLink(email,true);
+  if(error){toast('Email not sent: '+error);return false}
   toast('Invite email sent to '+email);return true;
 }
 $('invForm').addEventListener('submit',async e=>{
