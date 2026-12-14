@@ -81,8 +81,11 @@ Deno.serve(async (req) => {
       email,
       options: { redirectTo },
     });
-    const link = gl?.properties?.action_link;
-    if (ge || !link) return json({ error: ge?.message || "Could not create the sign-in link" }, 500);
+    // O link NÃO faz login sozinho: abre o site, que mostra um botão "Sign in".
+    // Assim robôs de segurança de e-mail (que abrem todos os links) não gastam o link nem contam como login.
+    const tok = gl?.properties?.hashed_token;
+    if (ge || !tok) return json({ error: ge?.message || "Could not create the sign-in link" }, 500);
+    const link = `${redirectTo.split("#")[0]}#signin=${encodeURIComponent(tok)}&e=${encodeURIComponent(email)}`;
 
     // Nome de quem recebe (se já escolheu um).
     const { data: prof } = await admin.from("profiles").select("name").eq("email", email).maybeSingle();

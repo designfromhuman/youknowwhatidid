@@ -374,6 +374,15 @@ button.fig{background:var(--card);cursor:pointer}
     <div class="gmsg" id="lgMsg" role="status"></div>
   </form>
 </div>
+<div class="gate hide" id="linkgate">
+  <div class="gbox">
+    <div class="logo"><i>HAR</i><span>YOU KNOW<br>WHAT I DID</span></div>
+    <h2>Welcome</h2>
+    <p>Sign in as <b id="lkEmail" style="color:var(--ink)"></b></p>
+    <button class="pri" id="lkBtn" style="width:100%;margin-top:10px">Sign in</button>
+    <div class="gmsg" id="lkMsg" role="status"></div>
+  </div>
+</div>
 <div class="gate hide" id="noaccess">
   <div class="gbox">
     <h2>Not invited yet</h2>
@@ -863,7 +872,7 @@ async function loadAll(){
   membersList=mb.data||[];
   const ownerEmails=new Set(membersList.filter(m=>m.role==='owner').map(m=>m.email.toLowerCase()));
   names={};ownerIds=new Set();
-  for(const p of pr.data||[]){names[p.id]={name:p.name||(p.email||'').split('@')[0],email:p.email};if(ownerEmails.has((p.email||'').toLowerCase()))ownerIds.add(p.id)}
+  for(const p of pr.data||[]){names[p.id]={name:p.name||(p.email||'').split('@')[0],email:p.email,real:!!p.name};if(ownerEmails.has((p.email||'').toLowerCase()))ownerIds.add(p.id)}
   items=(it.data||[]).map(r=>({...r,published:Date.parse(r.published),updated:Date.parse(r.updated),images:r.images||[],screens:r.screens||{},pins:r.pins||[]}));
   likes={};for(const v of vo.data||[])(likes[v.user_id]??={votes:{}}).votes[v.item_id]=v.value;
   reviews={};for(const r of re.data||[])(reviews[r.user_id]??={})[r.item_id]={s:r.status,at:Date.parse(r.at)};
@@ -875,7 +884,7 @@ async function loadAll(){
     if(location.hash.startsWith('#w-'))try{history.replaceState(null,'',location.pathname)}catch(_){}}
   if(!$('team').classList.contains('hide'))team();
 }
-const gate=(id)=>{for(const g of ['login','noaccess','nameask'])$(g).classList.toggle('hide',g!==id)};
+const gate=(id)=>{for(const g of ['login','noaccess','nameask','linkgate'])$(g).classList.toggle('hide',g!==id)};
 
 async function start(session){
   if(!session){gate('login');return}
@@ -924,10 +933,11 @@ async function loadTeamSt(){const {data,error}=await sb.rpc('team_status');if(er
 function team(){
   $('tList').innerHTML=membersList.slice().sort((a,b)=>(a.role==='owner'?-1:1)||a.email.localeCompare(b.email)).map(m=>{
     const p=Object.values(names).find(x=>(x.email||'').toLowerCase()===m.email.toLowerCase());
-    const st=teamSt[m.email.toLowerCase()],joined=st?!!st.last_sign_in_at:!!p?.name,when=st?.last_active||st?.last_sign_in_at;
-    const label=m.role==='owner'?'owner':joined?`<span class="st ok">Accepted</span>${when?` · last active ${esc(dt(Date.parse(when)))}`:''}`:`<span class="st wait">Invite not accepted yet</span>`;
+    // "Accepted" = entrou e escolheu o nome. Só o link aberto (às vezes por robô de segurança do e-mail) não conta.
+    const st=teamSt[m.email.toLowerCase()],joined=!!p?.real&&(st?!!st.last_sign_in_at:true),opened=!joined&&!!st?.last_sign_in_at,when=st?.last_active||st?.last_sign_in_at;
+    const label=m.role==='owner'?'owner':joined?`<span class="st ok">Accepted</span>${when?` · last active ${esc(dt(Date.parse(when)))}`:''}`:opened?`<span class="st wait">Link opened, not signed in yet</span>`:`<span class="st wait">Invite not accepted yet</span>`;
     const uid=st?.user_id||Object.entries(names).find(([u,x])=>(x.email||'').toLowerCase()===m.email.toLowerCase())?.[0];
-    return `<li><span><b>${esc(p?.name||m.email)}</b><small>${esc(m.email)} · ${label}</small></span>${m.role==='owner'?'':`<span style="display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end">${joined&&uid?`<button class="lnk" data-hist="${esc(uid)}">History</button>`:''}${joined?'':`<button class="lnk" data-resend="${esc(m.email)}">Resend email</button>`}<button class="lnk" data-rmm="${esc(m.email)}">Remove</button></span>`}</li>`}).join('');
+    return `<li><span><b>${esc(p?.name||m.email)}</b><small>${esc(m.email)} · ${label}</small></span>${m.role==='owner'?'':`<span style="display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end">${(joined||opened)&&uid?`<button class="lnk" data-hist="${esc(uid)}">History</button>`:''}${joined?'':`<button class="lnk" data-resend="${esc(m.email)}">Resend email</button>`}<button class="lnk" data-rmm="${esc(m.email)}">Remove</button></span>`}</li>`}).join('');
 }
 // e-mail de login/convite: sai pela função send-link (Resend), com o nome do dono no remetente e no assunto
 async function sendLink(email,invite){
@@ -955,8 +965,18 @@ $('invForm').addEventListener('submit',async e=>{
 if(!window.supabase||!CFG.supabaseUrl||/XXXX/.test(CFG.supabaseUrl)){fail('Setup missing: fill in config.js with your Supabase URL and anon key.');gate(null)}
 else{
   sb=supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey);
-  sb.auth.getSession().then(({data})=>start(data.session));
-  sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN'&&!me)start(session);if(ev==='SIGNED_OUT')gate('login')});
+  // link do e-mail: abre a página com o botão "Sign in" (o login só acontece no clique, não quando um robô abre o link)
+  const lk=new URLSearchParams(location.hash.slice(1)),lkTok=lk.get('signin');
+  if(lkTok){const em=lk.get('e')||'';try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}
+    $('lkEmail').textContent=em;gate('linkgate');
+    $('lkBtn').onclick=async()=>{$('lkBtn').disabled=true;$('lkMsg').textContent='Signing in…';
+      let r=await sb.auth.verifyOtp({token_hash:lkTok,type:'email'});
+      if(r.error)r=await sb.auth.verifyOtp({token_hash:lkTok,type:'magiclink'});
+      if(r.error){$('lkBtn').disabled=false;$('lkMsg').innerHTML='This link expired or was already used. <button class="lnk" id="lkNew" style="color:var(--ind);font-weight:600">Get a new link</button>';
+        $('lkNew').onclick=()=>{$('lgEmail').value=em;gate('login')};return}
+      location.replace(location.pathname+location.search)};
+  }else sb.auth.getSession().then(({data})=>start(data.session));
+  sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN'&&!me&&!lkTok)start(session);if(ev==='SIGNED_OUT')gate('login')});
 }
 render();
 }
