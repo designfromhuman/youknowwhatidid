@@ -634,7 +634,7 @@ $('fgBtn').onclick=async()=>{
     if(error){let m=error.message;try{const b=await error.context.json();m=b.error||m}catch(_){}throw new Error(m)}
     if(data?.error)throw new Error(data.error);
     const res=data?.results||[],good=res.filter(r=>r.ok),bad=res.filter(r=>!r.ok);
-    for(const r of good){pend.push(r.path);meta[r.path]={name:'',desc:'',figma:r.url}}
+    for(const r of good){pend.push(r.path);meta[r.path]={name:r.name||'',desc:'',figma:r.url}}
     if(good.length){const sg=await sb.storage.from('screens').createSignedUrls(good.map(r=>r.path),43200);for(const d of sg.data||[])if(d.signedUrl)urls[d.path]=d.signedUrl}
     thumbs();
     $('fgLinks').value=bad.map(r=>r.url).join('\n');

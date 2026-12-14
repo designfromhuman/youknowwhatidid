@@ -53,7 +53,19 @@ Deno.serve(async (req) => {
     for (const x of list) if (x) byKey.set(x.key, [...(byKey.get(x.key) || []), x.node]);
     const imgs = new Map<string, string>();
     const errs = new Map<string, string>();
+    const names = new Map<string, string>();
     for (const [key, ids] of byKey) {
+      // Nome de cada frame (como está no Figma), para já preencher o nome da tela
+      const nr = await fetch(
+        `https://api.figma.com/v1/files/${key}/nodes?ids=${encodeURIComponent([...new Set(ids)].join(","))}&depth=1`,
+        { headers: { "X-Figma-Token": token } },
+      );
+      const nj = await nr.json().catch(() => ({}));
+      if (nr.ok) for (const id of ids) {
+        const nm = nj.nodes?.[id]?.document?.name;
+        if (typeof nm === "string" && nm.trim()) names.set(key + id, nm.trim());
+      }
+
       const r = await fetch(
         `https://api.figma.com/v1/images/${key}?ids=${encodeURIComponent([...new Set(ids)].join(","))}&format=png&scale=1`,
         { headers: { "X-Figma-Token": token } },
@@ -82,7 +94,7 @@ Deno.serve(async (req) => {
       const path = crypto.randomUUID() + ".png";
       const up = await userClient.storage.from("screens").upload(path, await im.arrayBuffer(), { contentType: "image/png" });
       if (up.error) { results.push({ url: x.url, ok: false, error: up.error.message }); continue; }
-      results.push({ url: x.url, ok: true, path });
+      results.push({ url: x.url, ok: true, path, name: names.get(x.key + x.node) || "" });
     }
     return json({ results });
   } catch (e) {
