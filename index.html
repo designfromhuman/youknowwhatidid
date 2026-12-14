@@ -66,6 +66,19 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:700}
 .add{border:0;border-radius:14px;min-height:48px;padding:0 18px;background:var(--red);color:#fff;font-weight:600;box-shadow:0 10px 20px -8px var(--red)}
 .ordb{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:14px;min-height:48px;padding:0 18px;background:var(--card);color:var(--ink);font-weight:600;box-shadow:var(--sh)}
 .ordb svg{width:18px;height:18px}
+.stf.nodot{padding-left:16px}
+.actlist{background:var(--card);border-radius:20px;box-shadow:var(--sh);padding:8px 18px}
+.actday{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:16px 0 6px}
+.act{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 0;border-top:1px solid var(--line)}
+.actday+.act{border-top:0}
+.act .av{width:32px;height:32px;font-size:12px}
+.act .what{font-size:15px;line-height:1.4}
+.act .what button{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--ind);cursor:pointer;text-align:start}
+.act .what button:hover{text-decoration:underline;text-underline-offset:3px}
+.act q{display:block;margin-top:4px;color:var(--mute);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.act time{font-size:13px;color:var(--mute);white-space:nowrap;padding-top:2px}
+.actnone{color:var(--mute);padding:24px 0;text-align:center}
+.tlist .st{font-weight:600}.tlist .st.ok{color:var(--done)}.tlist .st.wait{color:var(--review)}
 .more{display:flex;justify-content:center;margin:44px 0 40px}
 .more em{font-style:normal;color:var(--mute);font-weight:600}
 .ordb[aria-pressed=true]{background:var(--ind);color:#fff;box-shadow:0 10px 20px -8px var(--ind)}
@@ -172,6 +185,7 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:700}
 @media(max-width:560px){main{padding:22px 16px 40px}}
 </style>
 <main>
+  <div id="workPage">
   <div class="hd">
     <div><h1>Design work</h1><div class="range" id="range"></div></div>
     <div class="ctr">
@@ -182,6 +196,20 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:700}
     </div>
   </div>
   <div id="main"><div class="blk none">Loading…</div></div>
+  </div>
+  <div id="actPage" class="hide">
+    <div class="hd">
+      <div><h1>Activity</h1><div class="range">What each person on the team did, newest first</div></div>
+      <div class="ctr">
+        <label class="stf nodot"><select id="acUser" aria-label="Filter by person"></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></label>
+        <label class="stf nodot"><select id="acAct" aria-label="Filter by action"></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></label>
+        <label class="stf nodot"><select id="acPer" aria-label="Filter by period"><option value="7">Last 7 days</option><option value="30" selected>Last 30 days</option><option value="all">All time</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></label>
+        <button class="ordb" id="acBack">Back to work</button>
+      </div>
+    </div>
+    <div id="acList" class="actlist"></div>
+    <div class="more"><button class="ordb hide" id="acMore">Load more</button></div>
+  </div>
 </main>
 </div>
 
@@ -502,7 +530,7 @@ function render(){
 }
 function renderMe(){
   if(!me){$('me').innerHTML='';return}
-  $('me').innerHTML=`${avatar(me)}<b>${esc(nm(me))}</b><small>${owner?'Owner':'Team member'}</small>${owner?`<button class="badge" id="editBtn">ADD WORK</button><br><button class="lnk" id="teamBtn">Team &amp; invites</button>`:''}<br><button class="lnk" id="profBtn">Edit profile</button><br><button class="lnk" id="outBtn">Sign out</button>`;
+  $('me').innerHTML=`${avatar(me)}<b>${esc(nm(me))}</b><small>${owner?'Owner':'Team member'}</small>${owner?`<button class="badge" id="editBtn">ADD WORK</button><br><button class="lnk" id="teamBtn">Team &amp; invites</button><br><button class="lnk" id="actBtn">Activity</button>`:''}<br><button class="lnk" id="profBtn">Edit profile</button><br><button class="lnk" id="outBtn">Sign out</button>`;
 }
 
 function side(){
@@ -623,7 +651,7 @@ document.addEventListener('click',async e=>{
   const p=t.closest('[data-p]');if(p){per=p.dataset.p;try{localStorage.setItem('har-per',per)}catch(_){}render();return}
   if(t.closest('#moreBtn')){shown+=9;render();return}
   const gf=t.closest('[data-gof]');if(gf){closeAll();front=gf.dataset.gof;shown=9;render();scrollTo({top:0,behavior:'smooth'});return}
-  const f=t.closest('[data-f]');if(f){front=f.dataset.f;shown=9;render();return}
+  const f=t.closest('[data-f]');if(f){closeActivity();front=f.dataset.f;shown=9;render();return}
   const v=t.closest('[data-v]');if(v){const tr=v.querySelector('.track');view(v.dataset.v,tr?Math.round(tr.scrollLeft/Math.max(1,tr.clientWidth)):0);return}
   if(t.closest('#editBtn')){open();return}
 });
@@ -766,6 +794,36 @@ $('profForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$
   }catch(x){$('pfMsg').textContent='Something went wrong: '+(x.message||'error')}
   finally{btn.disabled=false}
 });
+// página Activity (só o dono): histórico com filtros de pessoa, ação e período
+const ACTS={sign_in:'signed in',visit:'opened the site',view:'viewed',like:'liked',dislike:'disliked',unvote:'removed their vote on',comment:'commented on',comment_delete:'deleted a comment on',review_remove:'removed their review of'};
+const REVA={approved:'approved',changes:'requested changes on',rejected:'rejected'};
+const AGRP={all:['All actions',null],in:['Sign-ins & visits',['sign_in','visit']],view:['Views',['view']],vote:['Likes & dislikes',['like','dislike','unvote']],comment:['Comments',['comment','comment_delete']],review:['Reviews',['review','review_remove']]};
+let acOff=0,acRows=[];const AC_PAGE=100;
+function actText(r){const it=items.find(i=>i.id===r.item_id),t=r.item_id?(it?`<button data-v="${esc(it.id)}">${esc(it.title)}</button>`:'<span style="color:var(--mute)">a deleted work</span>'):'';
+  const verb=r.action==='review'?(REVA[r.detail?.status]||'reviewed'):(ACTS[r.action]||r.action);
+  return `<b>${esc(nm(r.user_id))}</b> ${esc(verb)}${t?' '+t:''}${r.detail?.text?`<q>${esc(r.detail.text)}</q>`:''}`}
+function dayLabel(t){const d=new Date(t),n=new Date();const k=x=>x.toDateString();if(k(d)===k(n))return'Today';n.setDate(n.getDate()-1);if(k(d)===k(n))return'Yesterday';return d.toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'})}
+function drawActivity(){let h='',last='';
+  for(const r of acRows){const t=Date.parse(r.at),dl=dayLabel(t);if(dl!==last){h+=`<div class="actday">${esc(dl)}</div>`;last=dl}
+    h+=`<div class="act">${avatar(r.user_id)}<div class="what">${actText(r)}</div><time title="${esc(new Date(t).toLocaleString())}">${esc(new Date(t).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}))}</time></div>`}
+  $('acList').innerHTML=h||'<div class="actnone">Nothing here yet. Activity is recorded from now on.</div>'}
+async function loadActivity(more){if(!more){acOff=0;acRows=[]}
+  let q=sb.from('activity').select('*').order('at',{ascending:false}).range(acOff,acOff+AC_PAGE-1);
+  const u=$('acUser').value,g=AGRP[$('acAct').value]?.[1],per=$('acPer').value;
+  if(u)q=q.eq('user_id',u);if(g)q=q.in('action',g);if(per!=='all')q=q.gte('at',new Date(Date.now()-per*864e5).toISOString());
+  $('acMore').disabled=true;const {data,error}=await q;$('acMore').disabled=false;
+  if(error){$('acList').innerHTML=`<div class="actnone">Could not load the activity: ${esc(error.message)}</div>`;$('acMore').classList.add('hide');return}
+  acRows=acRows.concat(data||[]);acOff+=AC_PAGE;$('acMore').classList.toggle('hide',(data||[]).length<AC_PAGE);drawActivity()}
+function openActivity(uid){if(!owner)return;closeAll();
+  const ppl=Object.entries(names).filter(([u,p])=>!ownerIds.has(u)&&membersList.some(m=>m.email.toLowerCase()===(p.email||'').toLowerCase())).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  $('acUser').innerHTML='<option value="">Everyone</option>'+ppl.map(([u,p])=>`<option value="${esc(u)}">${esc(p.name)}</option>`).join('');
+  $('acAct').innerHTML=Object.entries(AGRP).map(([k,[l]])=>`<option value="${k}">${esc(l)}</option>`).join('');
+  $('acUser').value=uid&&ppl.some(([u])=>u===uid)?uid:'';$('acAct').value='all';
+  $('workPage').classList.add('hide');$('actPage').classList.remove('hide');scrollTo({top:0});loadActivity()}
+function closeActivity(){$('actPage').classList.add('hide');$('workPage').classList.remove('hide')}
+$('acBack').onclick=closeActivity;
+$('acMore').onclick=()=>loadActivity(true);
+for(const id of ['acUser','acAct','acPer'])$(id).addEventListener('change',()=>loadActivity());
 $('cancel').onclick=closeAll;$('vx').onclick=closeAll;$('addBtn').onclick=()=>open();
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&$('view').classList.contains('full')){toggleFull(false);return}
@@ -824,6 +882,7 @@ async function start(session){
   const pr=await sb.from('profiles').select('name').eq('id',me).maybeSingle();
   if(!pr.data?.name){gate('nameask');$('nmIn').focus();return}
   gate(null);
+  sb.rpc('log_visit').then(()=>{},()=>{});
   try{await loadAll()}catch(e){fail('Could not load the work: '+(e.message||'error'))}
   if(!start.ch){start.ch=sb.channel('all').on('postgres_changes',{event:'*',schema:'public'},soon).subscribe()}
 }
@@ -844,7 +903,9 @@ $('nameForm').addEventListener('submit',async e=>{
 });
 document.addEventListener('click',async e=>{
   if(e.target.closest('#outBtn,#naOut')){await sb.auth.signOut();location.reload()}
-  if(e.target.closest('#teamBtn')){team();$('team').classList.remove('hide')}
+  if(e.target.closest('#teamBtn')){team();$('team').classList.remove('hide');loadTeamSt()}
+  if(e.target.closest('#actBtn'))openActivity();
+  const hb=e.target.closest('[data-hist]');if(hb){$('team').classList.add('hide');openActivity(hb.dataset.hist)}
   if(e.target.closest('#profBtn'))openProf();
   if(e.target.closest('#teamX')||e.target.id==='team')$('team').classList.add('hide');
   const rs=e.target.closest('[data-resend]');if(rs){rs.disabled=true;await sendInvite(rs.dataset.resend);rs.disabled=false;return}
@@ -854,10 +915,15 @@ document.addEventListener('click',async e=>{
 });
 
 // convites
+let teamSt={};
+async function loadTeamSt(){const {data,error}=await sb.rpc('team_status');if(error||!data)return;teamSt={};for(const r of data)teamSt[r.email.toLowerCase()]=r;if(!$('team').classList.contains('hide'))team()}
 function team(){
   $('tList').innerHTML=membersList.slice().sort((a,b)=>(a.role==='owner'?-1:1)||a.email.localeCompare(b.email)).map(m=>{
     const p=Object.values(names).find(x=>(x.email||'').toLowerCase()===m.email.toLowerCase());
-    return `<li><span><b>${esc(p?.name||m.email)}</b><small>${esc(m.email)} · ${m.role==='owner'?'owner':p?'joined':'invited, not signed in yet'}</small></span>${m.role==='owner'?'':`<span style="display:flex;gap:12px">${p?'':`<button class="lnk" data-resend="${esc(m.email)}">Resend email</button>`}<button class="lnk" data-rmm="${esc(m.email)}">Remove</button></span>`}</li>`}).join('');
+    const st=teamSt[m.email.toLowerCase()],joined=st?!!st.last_sign_in_at:!!p?.name,when=st?.last_active||st?.last_sign_in_at;
+    const label=m.role==='owner'?'owner':joined?`<span class="st ok">Accepted</span>${when?` · last active ${esc(dt(Date.parse(when)))}`:''}`:`<span class="st wait">Invite not accepted yet</span>`;
+    const uid=st?.user_id||Object.entries(names).find(([u,x])=>(x.email||'').toLowerCase()===m.email.toLowerCase())?.[0];
+    return `<li><span><b>${esc(p?.name||m.email)}</b><small>${esc(m.email)} · ${label}</small></span>${m.role==='owner'?'':`<span style="display:flex;gap:12px;flex-wrap:wrap;justify-content:flex-end">${joined&&uid?`<button class="lnk" data-hist="${esc(uid)}">History</button>`:''}${joined?'':`<button class="lnk" data-resend="${esc(m.email)}">Resend email</button>`}<button class="lnk" data-rmm="${esc(m.email)}">Remove</button></span>`}</li>`}).join('');
 }
 // e-mail de login/convite: sai pela função send-link (Resend), com o nome do dono no remetente e no assunto
 async function sendLink(email,invite){

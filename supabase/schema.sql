@@ -215,3 +215,6 @@ create table if not exists public.email_changes (
   tries      int not null default 0
 );
 alter table public.email_changes enable row level security;
+
+-- ---------- Histórico de atividade ----------
+-- Ver supabase/activity.sql (rodar uma vez no SQL Editor).
