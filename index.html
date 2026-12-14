@@ -160,6 +160,8 @@ h1{font-size:clamp(28px,3.4vw,36px);font-weight:700}
 .body{padding:12px 6px 2px}
 .pill{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--c)}
 .front{font-size:13px;color:var(--mute);margin-left:8px}
+.frontlnk{border:0;background:none;padding:0;font:inherit;font-size:13px;cursor:pointer}
+.frontlnk:hover{color:var(--ind);text-decoration:underline;text-underline-offset:3px}
 .card h3{font-size:18px;font-weight:600;margin-top:4px}
 .foot{display:flex;align-items:center;gap:16px;margin-top:10px;font-size:14px;color:var(--mute)}
 .foot span{display:inline-flex;align-items:center;gap:5px}
@@ -499,7 +501,7 @@ function side(){
   const C=allComments(i.id).sort((a,b)=>(pins.includes(b.id)-pins.includes(a.id))||(a.at-b.at));
   const f=safe(i.figma),n=safe(i.notion);
   const draft=$('cText')?.value||'';
-  $('vSide').innerHTML=`<span class="pill" style="--c:${sc(i.status)}">${esc(S[i.status]||i.status)}</span><span class="front">${esc(i.front)}</span>
+  $('vSide').innerHTML=`<span class="pill" style="--c:${sc(i.status)}">${esc(S[i.status]||i.status)}</span>${i.front?`<button class="front frontlnk" data-gof="${esc(i.front)}" title="See all ${esc(i.front)} work">${esc(i.front)}</button>`:''}
     <h2>${esc(i.title)}</h2>
     ${i.note?`<p style="white-space:pre-wrap;color:var(--mute)">${esc(i.note)}</p>`:''}
     <p style="font-size:14px;color:var(--mute)">${owner?`Published <b style="color:var(--ink)">${esc(fmt(pub(i)))}</b> · updated`:'Updated'} ${esc(ago(i.updated))}</p>
@@ -610,6 +612,7 @@ document.addEventListener('click',async e=>{
   const dc=t.closest('[data-dc]');if(dc){const by=dc.dataset.by;if(dc.dataset.sure!=='1'){dc.dataset.sure='1';dc.textContent='Click again to delete';return}w(()=>sb.from('comments').delete().eq('id',dc.dataset.dc),'Deleted');return}
   const p=t.closest('[data-p]');if(p){per=p.dataset.p;try{localStorage.setItem('har-per',per)}catch(_){}render();return}
   if(t.closest('#moreBtn')){showMore=true;render();return}
+  const gf=t.closest('[data-gof]');if(gf){closeAll();front=gf.dataset.gof;showMore=false;render();scrollTo({top:0,behavior:'smooth'});return}
   const f=t.closest('[data-f]');if(f){front=f.dataset.f;showMore=false;render();return}
   const v=t.closest('[data-v]');if(v){const tr=v.querySelector('.track');view(v.dataset.v,tr?Math.round(tr.scrollLeft/Math.max(1,tr.clientWidth)):0);return}
   if(t.closest('#editBtn')){open();return}
